@@ -23,8 +23,12 @@ An e-commerce backend with customer, product, order, payment and notification se
 - Run **restartable Spring Batch jobs** for saga recovery, reconciliation, reporting and catalog import/export.
 - Handle Kafka retries and dead letters, with **S3-backed failure storage** and **Redis caching**.
 - Add service metrics and logs with **Prometheus, Grafana and Loki**, and unit and integration tests with **JUnit and Mockito**.
+- Package **seven services for Kubernetes with independent Helm releases**, including configuration for each service, SQL migration hooks and report CronJobs.
+- Use **GitHub Actions** to check executable service packaging and validate Helm charts across **dev, test and production**.
 
 **Explore the code:** [Saga recovery jobs](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/order/src/main/java/com/forsaken/ecommerce/order/batch/SagaRecoveryBatchConfig.java) · [Payment outbox publisher](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/payment/src/main/java/com/forsaken/ecommerce/payment/service/PaymentOutboxPublisher.java) · [Catalog batch jobs](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/product/src/main/java/com/forsaken/ecommerce/product/batch/CatalogBatchConfig.java)
+
+**Deployment evidence:** [Helm deployment guide](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/docs/kubernetes.md) · [Validation results](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/docs/helm-validation.md) · [Argo CD examples](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/docs/helm-gitops.md)
 
 ### Engineering decisions you can inspect
 
@@ -33,10 +37,11 @@ An e-commerce backend with customer, product, order, payment and notification se
 | Payment commits while event publication fails | Save payment state and its outbox event in one transaction; retry publication and quarantine invalid payloads | [Outbox code](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/payment/src/main/java/com/forsaken/ecommerce/payment/service/PaymentOutboxPublisher.java) · [Failure tests](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/payment/src/test/java/com/forsaken/ecommerce/payment/service/PaymentOutboxPublisherTest.java) |
 | Confirmation times out or a recovery worker loses its claim | Use a forward recovery phase and guard Saga state transitions with persisted claims | [Saga code](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/order/src/main/java/com/forsaken/ecommerce/order/order/service/OrderServiceImpl.java) · [Recovery tests](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/order/src/test/java/com/forsaken/ecommerce/order/order/service/OrderServiceImplTest.java) |
 | Reconciliation cannot reach another service | Retry or skip the lookup; do not report an unavailable dependency as a missing business record | [Reconciliation code](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/order/src/main/java/com/forsaken/ecommerce/order/order/service/OrderReconciliationService.java) · [Rule tests](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/order/src/test/java/com/forsaken/ecommerce/order/order/service/OrderReconciliationServiceTest.java) |
+| Upgrading one service affects unrelated deployments | Give each service its own Helm release; a local kind test verified that upgrading and rolling back Order left the other six releases unchanged | [Order chart](https://github.com/BKD471/EventDrivenEcommerceMicroServices/tree/master/order/helm/order-service) · [Release validation](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/docs/helm-validation.md#current-service-release-split) |
 
 **[Read the engineering case study →](https://github.com/BKD471/EventDrivenEcommerceMicroServices/blob/master/docs/engineering-case-study.md)** — architecture, consistency boundaries, trade-offs and existing test scenarios.
 
-**Next milestones:** CI with published test results, repeatable failure exercises, cloud deployment and measured latency/recovery behavior.
+**Next milestones:** Published CI test reports, cloud deployment, broader failure exercises and measured latency/recovery behavior.
 
 ## Professional Work
 
